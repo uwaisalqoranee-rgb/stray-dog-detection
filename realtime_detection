@@ -1,0 +1,133 @@
+from ultralytics import YOLO
+import cv2
+import math
+
+def calculate_distance(center1, center2):
+    """Calculate distance between two points"""
+    return math.sqrt((center1[0] - center2[0])**2 + (center1[1] - center2[1])**2)
+
+def get_box_center(box):
+    """Get center point of a bounding box"""
+    x1, y1, x2, y2 = box
+    return ((x1 + x2) / 2, (y1 + y2) / 2)
+
+def main():
+    # Load trained model
+    model = YOLO('runs/detect/stray_dog_yolo12s/weights/best.pt')
+    
+    # ============================================
+    # CHOOSE YOUR SOURCE
+    # ============================================
+    # Option 1: Webcam
+    source = 0  # 0 = default webcam
+    
+    # Option 2: Video file
+    # source = r"C:\path\to\your\video.mp4"
+    
+    # Option 3: IP camera / RTSP stream
+    # source = "rtsp://username:password@ip_address:port/stream"
+    # ============================================
+    
+    # Settings
+    PROXIMITY_THRESHOLD = 200  # pixels
+    CONFIDENCE = 0.5
+    
+    # Open video source
+    cap = cv2.VideoCapture(source)
+    
+    if not cap.isOpened():
+        print("Error: Could not open video source")
+        return
+    
+    print("=" * 50)
+    print("🐕 REAL-TIME DOG DETECTION")
+    print("=" * 50)
+    print("Press 'Q' to quit")
+    print("Press 'S' to save screenshot")
+    print("=" * 50)
+    
+    frame_count = 0
+    
+    while True:
+        ret, frame = cap.read()
+        if not ret:
+            print("End of video or camera error")
+            break
+        
+        # Run detection
+        results = model.predict(frame, conf=CONFIDENCE, verbose=False)
+        
+        dogs = []
+        humans = []
+        
+        # Separate detections
+        for result in results:
+            for box in result.boxes:
+                cls = int(box.cls[0])
+                coords = box.xyxy[0].tolist()
+                conf = float(box.conf[0])
+                center = get_box_center(coords)
+                
+                if cls == 0:  # dog
+                    dogs.append({'coords': coords, 'center': center, 'conf': conf})
+                elif cls == 1:  # negative (human)
+                    humans.append({'coords': coords, 'center': center, 'conf': conf})
+        
+        # Draw human boxes (gray)
+        for human in humans:
+            x1, y1, x2, y2 = map(int, human['coords'])
+            cv2.rectangle(frame, (x1, y1), (x2, y2), (128, 128, 128), 2)
+            cv2.putText(frame, "person", (x1, y1 - 10),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, (128, 128, 128), 2)
+        
+        # Process each dog
+        for dog in dogs:
+            x1, y1, x2, y2 = map(int, dog['coords'])
+            
+            # Find minimum distance to any human
+            min_distance = float('inf')
+            for human in humans:
+                distance = calculate_distance(dog['center'], human['center'])
+                min_distance = min(min_distance, distance)
+            
+            # Determine label based on proximity
+            if humans and min_distance < PROXIMITY_THRESHOLD:
+                label = "dog (with owner)"
+                color = (0, 255, 0)  # Green
+            else:
+                label = "dog (alone)"
+                color = (0, 0, 255)  # Red
+            
+            # Draw box and label
+            cv2.rectangle(frame, (x1, y1), (x2, y2), color, 2)
+            label_with_conf = f"{label} {dog['conf']:.2f}"
+            cv2.putText(frame, label_with_conf, (x1, y1 - 10),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+        
+        # Add info overlay
+        cv2.putText(frame, f"Dogs: {len(dogs)} | Humans: {len(humans)}", (10, 30),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.7, (255, 255, 255), 2)
+        cv2.putText(frame, "Press Q to quit | S to screenshot", (10, 60),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.5, (255, 255, 255), 1)
+        
+        # Show frame
+        cv2.imshow("Stray Dog Detection - Real Time", frame)
+        
+        # Key controls
+        key = cv2.waitKey(1) & 0xFF
+        if key == ord('q'):
+            print("Quitting...")
+            break
+        elif key == ord('s'):
+            screenshot_path = f"screenshot_{frame_count}.jpg"
+            cv2.imwrite(screenshot_path, frame)
+            print(f"Screenshot saved: {screenshot_path}")
+        
+        frame_count += 1
+    
+    cap.release()
+    cv2.destroyAllWindows()
+    print("Done!")
+
+if __name__ == '__main__':
+    main()

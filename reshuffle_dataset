@@ -1,0 +1,150 @@
+import os
+import shutil
+import random
+from pathlib import Path
+
+# ============================================
+# CONFIGURATION - UPDATE THIS PATH
+# ============================================
+DATASET_PATH = r"C:\Users\Benimaru Shinmon\Desktop\UPM\CCSE\SEM 7\AI\ASSIGMENT AI\Mini Project"
+# ============================================
+
+# Ratios
+TRAIN_RATIO = 0.70
+VALID_RATIO = 0.20
+TEST_RATIO = 0.10
+
+def reshuffle_dataset(dataset_path):
+    dataset_path = Path(dataset_path)
+    
+    # Define paths
+    train_path = dataset_path / "train"
+    valid_path = dataset_path / "valid"
+    test_path = dataset_path / "test"
+    backup_path = dataset_path / "backup_original"
+    temp_path = dataset_path / "temp_all"
+    
+    # Step 1: Create backup
+    print("=" * 50)
+    print("STEP 1: Creating backup...")
+    print("=" * 50)
+    
+    if backup_path.exists():
+        print(f"Backup already exists at {backup_path}")
+        response = input("Continue without new backup? (y/n): ")
+        if response.lower() != 'y':
+            print("Aborted.")
+            return
+    else:
+        backup_path.mkdir()
+        for folder in ["train", "valid", "test"]:
+            src = dataset_path / folder
+            dst = backup_path / folder
+            if src.exists():
+                shutil.copytree(src, dst)
+                print(f"  Backed up: {folder}")
+        print(f"✓ Backup created at: {backup_path}")
+    
+    # Step 2: Collect all images and labels into temp folder
+    print("\n" + "=" * 50)
+    print("STEP 2: Collecting all files...")
+    print("=" * 50)
+    
+    temp_images = temp_path / "images"
+    temp_labels = temp_path / "labels"
+    temp_images.mkdir(parents=True, exist_ok=True)
+    temp_labels.mkdir(parents=True, exist_ok=True)
+    
+    total_count = 0
+    for folder in [train_path, valid_path, test_path]:
+        images_folder = folder / "images"
+        labels_folder = folder / "labels"
+        
+        if images_folder.exists():
+            for img_file in images_folder.glob("*.jpg"):
+                # Move image
+                shutil.move(str(img_file), str(temp_images / img_file.name))
+                
+                # Move corresponding label
+                label_file = labels_folder / (img_file.stem + ".txt")
+                if label_file.exists():
+                    shutil.move(str(label_file), str(temp_labels / label_file.name))
+                
+                total_count += 1
+    
+    print(f"✓ Collected {total_count} images")
+    
+    # Step 3: Get all images and shuffle
+    print("\n" + "=" * 50)
+    print("STEP 3: Shuffling...")
+    print("=" * 50)
+    
+    all_images = list(temp_images.glob("*.jpg"))
+    random.shuffle(all_images)
+    print(f"✓ Shuffled {len(all_images)} images randomly")
+    
+    # Step 4: Calculate split
+    total = len(all_images)
+    train_count = int(total * TRAIN_RATIO)
+    valid_count = int(total * VALID_RATIO)
+    test_count = total - train_count - valid_count  # Remaining goes to test
+    
+    print(f"\n  New split:")
+    print(f"  - Train: {train_count} ({train_count/total*100:.1f}%)")
+    print(f"  - Valid: {valid_count} ({valid_count/total*100:.1f}%)")
+    print(f"  - Test:  {test_count} ({test_count/total*100:.1f}%)")
+    
+    # Step 5: Distribute files
+    print("\n" + "=" * 50)
+    print("STEP 4: Distributing files...")
+    print("=" * 50)
+    
+    # Clear existing folders and recreate
+    for folder in [train_path, valid_path, test_path]:
+        if folder.exists():
+            shutil.rmtree(folder)
+        (folder / "images").mkdir(parents=True)
+        (folder / "labels").mkdir(parents=True)
+    
+    splits = {
+        "train": all_images[:train_count],
+        "valid": all_images[train_count:train_count + valid_count],
+        "test": all_images[train_count + valid_count:]
+    }
+    
+    for split_name, images in splits.items():
+        split_path = dataset_path / split_name
+        for img_path in images:
+            # Move image
+            dst_img = split_path / "images" / img_path.name
+            shutil.move(str(img_path), str(dst_img))
+            
+            # Move label
+            label_path = temp_labels / (img_path.stem + ".txt")
+            if label_path.exists():
+                dst_label = split_path / "labels" / label_path.name
+                shutil.move(str(label_path), str(dst_label))
+        
+        print(f"  ✓ {split_name}: {len(images)} images")
+    
+    # Step 6: Cleanup temp folder
+    shutil.rmtree(temp_path)
+    
+    print("\n" + "=" * 50)
+    print("✅ DONE! Dataset reshuffled to 70:20:10")
+    print("=" * 50)
+    print(f"\nBackup saved at: {backup_path}")
+    print("If something went wrong, restore from backup.")
+
+if __name__ == "__main__":
+    print("\n🐕 STRAY DOG DATASET RESHUFFLER 🐕")
+    print("This will reshuffle your dataset to 70:20:10 split\n")
+    
+    # Confirm path
+    print(f"Dataset path: {DATASET_PATH}")
+    confirm = input("\nIs this correct? (y/n): ")
+    
+    if confirm.lower() == 'y':
+        reshuffle_dataset(DATASET_PATH)
+    else:
+        print("\nPlease edit DATASET_PATH in the script and run again.")

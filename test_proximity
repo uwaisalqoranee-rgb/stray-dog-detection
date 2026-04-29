@@ -1,0 +1,132 @@
+from ultralytics import YOLO
+import cv2
+import math
+import os
+
+def calculate_distance(center1, center2):
+    """Calculate distance between two points"""
+    return math.sqrt((center1[0] - center2[0])**2 + (center1[1] - center2[1])**2)
+
+def get_box_center(box):
+    """Get center point of a bounding box"""
+    x1, y1, x2, y2 = box
+    return ((x1 + x2) / 2, (y1 + y2) / 2)
+
+def process_image(model, image_path, output_path, proximity_threshold=200):
+    """Process a single image with proximity detection"""
+    
+    # Read image
+    img = cv2.imread(image_path)
+    if img is None:
+        print(f"Could not read: {image_path}")
+        return
+    
+    # Run detection
+    results = model.predict(image_path, conf=0.5, verbose=False)
+    
+    dogs = []
+    humans = []
+    
+    # Separate detections
+    for result in results:
+        for box in result.boxes:
+            cls = int(box.cls[0])
+            coords = box.xyxy[0].tolist()
+            conf = float(box.conf[0])
+            center = get_box_center(coords)
+            
+            if cls == 0:  # dog
+                dogs.append({'coords': coords, 'center': center, 'conf': conf})
+            elif cls == 1:  # negative (human)
+                humans.append({'coords': coords, 'center': center, 'conf': conf})
+    
+    # Draw human boxes (gray)
+    for human in humans:
+        x1, y1, x2, y2 = map(int, human['coords'])
+        cv2.rectangle(img, (x1, y1), (x2, y2), (128, 128, 128), 2)
+        cv2.putText(img, f"person", (x1, y1 - 10),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, (128, 128, 128), 2)
+    
+    # Process each dog
+    for dog in dogs:
+        x1, y1, x2, y2 = map(int, dog['coords'])
+        
+        # Find minimum distance to any human
+        min_distance = float('inf')
+        for human in humans:
+            distance = calculate_distance(dog['center'], human['center'])
+            min_distance = min(min_distance, distance)
+        
+        # Determine label based on proximity
+        if humans and min_distance < proximity_threshold:
+            label = "dog (with owner)"
+            color = (0, 255, 0)  # Green
+        else:
+            label = "dog (alone)"
+            color = (0, 0, 255)  # Red
+        
+        # Draw box and label
+        cv2.rectangle(img, (x1, y1), (x2, y2), color, 2)
+        
+        # Add confidence score
+        label_with_conf = f"{label} {dog['conf']:.2f}"
+        cv2.putText(img, label_with_conf, (x1, y1 - 10),
+                    cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+    
+    # Save result
+    cv2.imwrite(output_path, img)
+    
+    return len(dogs), len(humans)
+
+def main():
+    # Load trained model
+    model = YOLO('runs/detect/stray_dog_yolo11m/weights/best.pt')
+    
+    # Settings
+    test_folder = r"C:\Users\Benimaru Shinmon\Desktop\UPM\CCSE\SEM 7\AI\ASSIGMENT AI\Mini Project\test\images"
+    output_folder = r"C:\Users\Benimaru Shinmon\Desktop\UPM\CCSE\SEM 7\AI\ASSIGMENT AI\Mini Project\runs\detect\proximity_results"
+    
+    # Proximity threshold (pixels) - adjust as needed
+    # Lower = must be closer to be considered "with owner"
+    # Higher = can be further apart to be considered "with owner"
+    PROXIMITY_THRESHOLD = 200
+    
+    # Create output folder
+    os.makedirs(output_folder, exist_ok=True)
+    
+    # Get all images
+    image_files = [f for f in os.listdir(test_folder) if f.lower().endswith(('.jpg', '.jpeg', '.png'))]
+    
+    print("=" * 50)
+    print("🐕 DOG PROXIMITY DETECTION")
+    print("=" * 50)
+    print(f"Proximity threshold: {PROXIMITY_THRESHOLD} pixels")
+    print(f"Processing {len(image_files)} images...\n")
+    
+    total_dogs = 0
+    total_humans = 0
+    
+    for i, filename in enumerate(image_files):
+        input_path = os.path.join(test_folder, filename)
+        output_path = os.path.join(output_folder, filename)
+        
+        dogs, humans = process_image(model, input_path, output_path, PROXIMITY_THRESHOLD)
+        total_dogs += dogs
+        total_humans += humans
+        
+        # Progress
+        if (i + 1) % 50 == 0:
+            print(f"Processed {i + 1}/{len(image_files)} images...")
+    
+    print("\n" + "=" * 50)
+    print("✅ DONE!")
+    print("=" * 50)
+    print(f"Total dogs detected: {total_dogs}")
+    print(f"Total humans detected: {total_humans}")
+    print(f"\nResults saved in: {output_folder}")
+    print("\nLabel colors:")
+    print("  🟢 Green = dog (with owner)")
+    print("  🔴 Red   = dog (alone)")
+
+if __name__ == '__main__':
+    main()

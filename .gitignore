@@ -1,0 +1,53 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+
+# Virtual environments
+.venv/
+venv/
+env/
+ENV/
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Environment files
+.env
+.env.local
+
+# Datasets (users provide their own — too large for git)
+train/
+valid/
+test/
+dataset/
+
+# Base pretrained models (auto-downloaded by ultralytics on first run)
+yolo11n.pt
+yolo12s.pt
+yolov8*.pt
+yolov11*.pt
+
+# Training artifacts: keep best.pt + metrics, drop the rest
+runs/detect/*/last.pt
+runs/detect/*/weights/last.pt
+runs/detect/*/train_batch*.jpg
+runs/detect/*/events.out.tfevents*
+
+# Streamlit
+.streamlit/secrets.toml
+
+# Logs / temp
+*.log
+tmp/
+temp/
+output/

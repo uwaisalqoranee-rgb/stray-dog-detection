@@ -1,0 +1,35 @@
+from ultralytics import YOLO
+import os
+
+def main():
+    # Load your trained model
+    model = YOLO('runs/detect/stray_dog_yolo11m/weights/best.pt')
+
+    # ============================================
+    # OPTION 1: Test on a single image
+    # ============================================
+    # image_path = r"path/to/your/test/image.jpg"
+    # results = model.predict(image_path, save=True, conf=0.5)
+
+    # ============================================
+    # OPTION 2: Test on entire test folder
+    # ============================================
+    test_folder = r"C:\Users\Benimaru Shinmon\Desktop\UPM\CCSE\SEM 7\AI\ASSIGMENT AI\Mini Project\test\images"
+    
+    results = model.predict(
+        source=test_folder,
+        save=True,              # Save images with detections
+        conf=0.5,               # Confidence threshold (adjust if needed)
+        save_txt=True,          # Save detection results as txt
+        project='runs/detect',
+        name='test_results'
+    )
+
+    print("\n" + "=" * 50)
+    print("✅ Testing complete!")
+    print("=" * 50)
+    print(f"Results saved in: runs/detect/test_results/")
+    print("\nCheck the folder to see images with bounding boxes!")
+
+if __name__ == '__main__':
+    main()
