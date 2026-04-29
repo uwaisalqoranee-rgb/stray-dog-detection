@@ -1,4 +1,4 @@
-# 🐕 Stray Dog Detection & Monitoring System
+# Stray Dog Detection & Monitoring System
 
 AI-driven, real-time stray dog detection and public-safety monitoring built with **YOLOv12** and **Streamlit**. The model classifies any detected dog as either **stray** (no human nearby) or **with owner** (a human is within a configurable proximity threshold).
 
@@ -6,17 +6,17 @@ AI-driven, real-time stray dog detection and public-safety monitoring built with
 
 ---
 
-## ✨ Features
+## Features
 
-- 📊 **Analytics dashboard** — KPIs, time-series, location bar chart, hotspot map, recent alerts.
-- 📷 **Image / Video Upload** — runs the trained model on a file you upload (works in the cloud).
-- 📹 **Live Webcam Detection** — real-time inference on a local USB webcam (run locally).
-- 📈 **Model Performance** — confusion matrix, PR / F1 / P / R curves, training results, validation samples.
-- 📋 **Event Log** — filterable detection history with CSV export.
+- **Analytics dashboard** — KPIs, time-series, location bar chart, hotspot map, recent alerts.
+- **Image / Video Upload** — runs the trained model on a file you upload (works in the cloud).
+- **Live Webcam Detection** — real-time inference on a local USB webcam (run locally).
+- **Model Performance** — confusion matrix, PR / F1 / P / R curves, training results, validation samples.
+- **Event Log** — filterable detection history with CSV export.
 
 ---
 
-## 📁 Repo Layout
+## Repo Layout
 
 ```
 .
@@ -43,7 +43,7 @@ The trained weights (`best.pt`) are committed so anyone can run inference withou
 
 ---
 
-## 🚀 Quick Start (Local)
+## Quick Start (Local)
 
 Prerequisites: **Python 3.9+**, plus a USB webcam if you want live detection.
 
@@ -67,11 +67,11 @@ streamlit run dashboard.py
 
 The app opens automatically at <http://localhost:8501>.
 
-> 💡 **Local users** — to enable webcam mode, replace `opencv-python-headless` with `opencv-python` in `requirements.txt` before installing. Headless OpenCV is used by default so the same code runs on Streamlit Cloud.
+> **Local users** — to enable webcam mode, replace `opencv-python-headless` with `opencv-python` in `requirements.txt` before installing. Headless OpenCV is used by default so the same code runs on Streamlit Cloud.
 
 ---
 
-## ☁️ Deploy to Streamlit Community Cloud (free)
+## Deploy to Streamlit Community Cloud (free)
 
 1. Push this repo to GitHub.
 2. Go to <https://share.streamlit.io> and sign in with GitHub.
@@ -88,7 +88,7 @@ In the cloud version, the **Live Webcam** mode is automatically disabled with a 
 
 ---
 
-## 🧠 Model
+## Model
 
 | Item | Value |
 |---|---|
@@ -110,7 +110,7 @@ See [`userguide.md`](userguide.md) for dataset structure and training parameters
 
 ---
 
-## 🐛 Troubleshooting
+## Troubleshooting
 
 | Symptom | Fix |
 |---|---|
@@ -123,12 +123,12 @@ More in [`userguide.md`](userguide.md).
 
 ---
 
-## 📜 License
+## icense
 
 Released for academic use. See `LICENSE` if added.
 
 ---
 
-## 👥 Credits
+## Credits
 
-**Group 6** — UPM CCSE, Sem 7 AI Mini Project. Built with [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) and [Streamlit](https://streamlit.io).
+AI Mini Project. Built with [Ultralytics YOLO](https://github.com/ultralytics/ultralytics) and [Streamlit](https://streamlit.io).
